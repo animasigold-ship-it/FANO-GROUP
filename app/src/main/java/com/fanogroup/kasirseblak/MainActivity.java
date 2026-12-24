@@ -1,11 +1,11 @@
 package com.fanogroup.kasirseblak;
 
-import android.app.;
-import android.os.;
+import android.app.*;
+import android.os.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.view.;
-import android.widget.;
+import android.view.*;
+import android.widget.*;
 import java.text.NumberFormat;
 import java.util.*;
 import java.text.SimpleDateFormat;
