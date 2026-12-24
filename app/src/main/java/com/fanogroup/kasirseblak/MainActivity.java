@@ -8,6 +8,10 @@ import android.view.;
 import android.widget.;
 import java.text.NumberFormat;
 import java.util.*;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
 
@@ -149,6 +153,11 @@ public void onCreate(Bundle b) {
     halaman.addView(bayar);
 
     Button hapus = tombol("KOSONGKAN KERANJANG");
+    Button laporan = tombol("📊 LAPORAN OMZET");
+
+laporan.setOnClickListener(v -> tampilkanLaporan());
+
+halaman.addView(laporan);
     hapus.setOnClickListener(v -> {
         keranjang.clear();
         hargaKeranjang.clear();
@@ -259,8 +268,10 @@ void pembayaran() {
                 }
 
                 int kembali = dibayar-total;
-                transaksi++;
 
+                     simpanTransaksi(total);
+
+                     transaksi++;
                 new AlertDialog.Builder(this)
                     .setTitle("TRANSAKSI BERHASIL")
                     .setMessage(
@@ -283,5 +294,90 @@ void pembayaran() {
             }
         }).show();
 }
+void simpanTransaksi(int nominal) {
+    try {
+        android.content.SharedPreferences pref =
+            getSharedPreferences("FANO_DATA", MODE_PRIVATE);
 
+        String data = pref.getString("transaksi", "[]");
+
+        JSONArray daftar = new JSONArray(data);
+
+        JSONObject item = new JSONObject();
+        item.put("tanggal", System.currentTimeMillis());
+        item.put("total", nominal);
+
+        daftar.put(item);
+
+        pref.edit()
+            .putString("transaksi", daftar.toString())
+            .apply();
+
+    } catch(Exception e) {
+        e.printStackTrace();
+    }
+}
+
+void tampilkanLaporan() {
+    try {
+        android.content.SharedPreferences pref =
+            getSharedPreferences("FANO_DATA", MODE_PRIVATE);
+
+        JSONArray daftar = new JSONArray(
+            pref.getString("transaksi", "[]")
+        );
+
+        SimpleDateFormat harian =
+            new SimpleDateFormat("yyyyMMdd", Locale.getDefault());
+
+        SimpleDateFormat bulanan =
+            new SimpleDateFormat("yyyyMM", Locale.getDefault());
+
+        String hariIni = harian.format(new Date());
+        String bulanIni = bulanan.format(new Date());
+
+        int omzetHari = 0;
+        int omzetBulan = 0;
+        int jumlahTransaksi = 0;
+
+        for(int i=0; i<daftar.length(); i++) {
+            JSONObject item = daftar.getJSONObject(i);
+
+            long waktu = item.getLong("tanggal");
+            int nilai = item.getInt("total");
+
+            Date tanggal = new Date(waktu);
+
+            if(harian.format(tanggal).equals(hariIni)) {
+                omzetHari += nilai;
+                jumlahTransaksi++;
+            }
+
+            if(bulanan.format(tanggal).equals(bulanIni)) {
+                omzetBulan += nilai;
+            }
+        }
+
+        String laporan =
+            "FANO GROUP\n\n" +
+            "OMZET HARI INI\n" +
+            rupiah(omzetHari) + "\n\n" +
+            "OMZET BULAN INI\n" +
+            rupiah(omzetBulan) + "\n\n" +
+            "JUMLAH TRANSAKSI HARI INI\n" +
+            jumlahTransaksi + " transaksi\n\n" +
+            "RATA-RATA TRANSAKSI\n" +
+            rupiah(jumlahTransaksi == 0 ? 0 :
+                omzetHari / jumlahTransaksi);
+
+        new AlertDialog.Builder(this)
+            .setTitle("LAPORAN PENJUALAN")
+            .setMessage(laporan)
+            .setPositiveButton("TUTUP", null)
+            .show();
+
+    } catch(Exception e) {
+        e.printStackTrace();
+    }
+}
 }
